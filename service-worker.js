@@ -1,4 +1,4 @@
-const CACHE='cucina-modular-1';
+const CACHE='cucina-modular-1.1-scroll';
 const CORE=['./','./index.html','./css/base.css','./css/listing.css','./css/recipe.css','./js/core.js','./js/search.js','./js/collections.js','./js/listing.js','./js/recipe.js','./js/app.js','./manifest.webmanifest','./data/recipes-index.json','./data/categories.json'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
