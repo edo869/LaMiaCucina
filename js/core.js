@@ -1,7 +1,7 @@
 'use strict';
 window.LMC = window.LMC || {};
 LMC.$=(s,r=document)=>r.querySelector(s); LMC.$$=(s,r=document)=>[...r.querySelectorAll(s)];
-LMC.state={recipes:[],categories:[],scrollHandler:null,currentRoute:'#/'};
+LMC.state={recipes:[],categories:[],scrollHandler:null,currentRoute:location.hash||'#/',restoringScroll:false,scrollTimer:null};
 LMC.keys={favorites:'recipeFavorites',history:'recipeHistory',prefs:'recipePrefs:',browse:'browse:'};
 LMC.read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 LMC.write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -13,3 +13,7 @@ LMC.route=()=>{let x=(location.hash||'#/').replace(/^#\/?/,'');if(x==='favorites
 LMC.readBrowse=key=>{try{return JSON.parse(sessionStorage.getItem(LMC.keys.browse+key)||'{}')}catch{return{}}};
 LMC.saveBrowse=(key,value)=>sessionStorage.setItem(LMC.keys.browse+key,JSON.stringify(value));
 LMC.icons=type=>{const map={home:[['#/favorites','♥','Preferite'],['#/history','◷','Storico']],favorites:[['#/','⌂','Home'],['#/history','◷','Storico']],history:[['#/','⌂','Home'],['#/favorites','♥','Preferite']],category:[['#/','⌂','Home'],['#/favorites','♥','Preferite'],['#/history','◷','Storico']]};return `<nav class="icons">${(map[type]||[]).map(x=>`<a href="${x[0]}" title="${x[2]}" aria-label="${x[2]}">${x[1]}</a>`).join('')}</nav>`};
+
+LMC.browseKey=hash=>{const r=(()=>{let x=(hash||'#/').replace(/^#\/?/,'');if(x==='favorites')return{type:'favorites'};if(x==='history')return{type:'history'};if(x.startsWith('category/'))return{type:'category',id:decodeURIComponent(x.slice(9))};if(x.startsWith('recipe/'))return{type:'recipe'};return{type:'home'}})();return r.type==='category'?`category:${r.id}`:r.type};
+LMC.saveScroll=hash=>{if(LMC.state.restoringScroll)return;const key=LMC.browseKey(hash);if(key==='recipe')return;const state=LMC.readBrowse(key);state.scrollY=Math.max(0,window.scrollY||0);LMC.saveBrowse(key,state)};
+LMC.restoreScroll=hash=>{const key=LMC.browseKey(hash);if(key==='recipe'){window.scrollTo(0,0);return}const state=LMC.readBrowse(key),wanted=Math.max(0,Number(state.scrollY)||0);LMC.state.restoringScroll=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{setTimeout(()=>{if((location.hash||'#/')!==hash){LMC.state.restoringScroll=false;return}const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);window.scrollTo(0,Math.min(wanted,max));LMC.state.restoringScroll=false},40)}))};
